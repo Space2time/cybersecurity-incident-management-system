@@ -1,23 +1,27 @@
 
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard</title>
 </head>
 <body>
     <h1>Cybersecurity Incident Management System</h1>
 
     <h2>Welcome, {{ username }}!</h2>
-    <p>Your Role: {{ role }}</p>
 
-    <p>You are successfully logged in.</p>
+    <p>Your role: {{ role }}</p>
 
-    <h3>Incident Management</h3>
+    <h3>Dashboard</h3>
 
-    <a href="/incidents">Report or View Incidents</a>
+    <p>
+        <a href="{{ url_for('incidents') }}">View and Report Incidents</a>
+    </p>
 
-    <br><br>
-
-    <a href="/logout">Logout</a>
+    <form method="POST" action="{{ url_for('logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit">Logout</button>
+    </form>
 </body>
 </html>

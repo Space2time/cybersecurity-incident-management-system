@@ -1,10 +1,27 @@
 
-from flask import Flask, render_template, request, redirect, url_for, session
+import os
 import sqlite3
+from datetime import timedelta
+
+from flask import Flask, render_template, request, redirect, url_for, session
+from flask_wtf.csrf import CSRFProtect
 from werkzeug.security import generate_password_hash, check_password_hash
 
 app = Flask(__name__)
-app.secret_key = "development-secret-key-change-before-submission"
+
+app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY")
+
+if not app.config["SECRET_KEY"]:
+    raise RuntimeError("SECRET_KEY environment variable is required.")
+
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["SESSION_COOKIE_SECURE"] = (
+    os.environ.get("COOKIE_SECURE", "false").lower() == "true"
+)
+app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(minutes=30)
+
+csrf = CSRFProtect(app)
 
 DATABASE = "incidents.db"
 
@@ -27,17 +44,6 @@ def init_db():
             role TEXT NOT NULL DEFAULT 'Employee'
         )
     """)
-
-    columns = [
-        row["name"]
-        for row in conn.execute("PRAGMA table_info(users)").fetchall()
-    ]
-
-    if "role" not in columns:
-        conn.execute("""
-            ALTER TABLE users
-            ADD COLUMN role TEXT NOT NULL DEFAULT 'Employee'
-        """)
 
     conn.execute("""
         CREATE TABLE IF NOT EXISTS incidents (
@@ -93,6 +99,7 @@ def register():
             error = "Password must be at least 8 characters."
         else:
             conn = get_db()
+
             try:
                 conn.execute("""
                     INSERT INTO users (username, email, password, role)
@@ -104,16 +111,14 @@ def register():
                 ))
                 conn.commit()
                 success = "Account created successfully! You can now log in."
+
             except sqlite3.IntegrityError:
                 error = "Username or email already exists."
+
             finally:
                 conn.close()
 
-    return render_template(
-        "register.html",
-        error=error,
-        success=success
-    )
+    return render_template("register.html", error=error, success=success)
 
 
 @app.route("/login", methods=["GET", "POST"])
@@ -133,9 +138,11 @@ def login():
 
         if user and check_password_hash(user["password"], password):
             session.clear()
+            session.permanent = True
             session["user_id"] = user["id"]
             session["username"] = user["username"]
             session["role"] = user["role"]
+
             return redirect(url_for("dashboard"))
 
         error = "Invalid username or password."
@@ -162,7 +169,6 @@ def incidents():
 
     error = None
     success = None
-    conn = get_db()
 
     if request.method == "POST":
         incident_type = request.form.get("incident_type", "").strip()
@@ -187,6 +193,7 @@ def incidents():
         elif severity not in valid_severities:
             error = "Select a valid severity."
         else:
+            conn = get_db()
             conn.execute("""
                 INSERT INTO incidents (
                     user_id, incident_type, description,
@@ -202,31 +209,49 @@ def incidents():
                 affected_system
             ))
             conn.commit()
+            conn.close()
+
             success = "Incident submitted successfully!"
 
     search = request.args.get("search", "").strip()
+    type_filter = request.args.get("incident_type", "").strip()
     severity_filter = request.args.get("severity", "").strip()
     status_filter = request.args.get("status", "").strip()
+    date_filter = request.args.get("incident_date", "").strip()
 
-    if analyst_required():
-        query = """
-            SELECT incidents.*, users.username
-            FROM incidents
-            JOIN users ON incidents.user_id = users.id
-            WHERE 1=1
-        """
-        parameters = []
+    conn = get_db()
 
+    query = """
+        SELECT incidents.*, users.username
+        FROM incidents
+        JOIN users ON incidents.user_id = users.id
+        WHERE 1=1
+    """
+    parameters = []
+
+    if not analyst_required():
+        query += " AND incidents.user_id = ?"
+        parameters.append(session["user_id"])
+    else:
         if search:
             query += """
                 AND (
                     CAST(incidents.incident_id AS TEXT) LIKE ?
                     OR incidents.incident_type LIKE ?
+                    OR incidents.description LIKE ?
                     OR incidents.affected_system LIKE ?
+                    OR users.username LIKE ?
                 )
             """
             search_value = "%" + search + "%"
-            parameters.extend([search_value, search_value, search_value])
+            parameters.extend([search_value] * 5)
+
+        if type_filter in [
+            "Phishing", "Malware", "Unauthorized Access",
+            "Suspicious Login", "Data Breach", "Other"
+        ]:
+            query += " AND incidents.incident_type = ?"
+            parameters.append(type_filter)
 
         if severity_filter in ["Low", "Medium", "High", "Critical"]:
             query += " AND incidents.severity = ?"
@@ -236,17 +261,13 @@ def incidents():
             query += " AND incidents.status = ?"
             parameters.append(status_filter)
 
-        query += " ORDER BY incidents.incident_id DESC"
-        reports = conn.execute(query, parameters).fetchall()
+        if date_filter:
+            query += " AND incidents.incident_date = ?"
+            parameters.append(date_filter)
 
-    else:
-        reports = conn.execute("""
-            SELECT *
-            FROM incidents
-            WHERE user_id = ?
-            ORDER BY incident_id DESC
-        """, (session["user_id"],)).fetchall()
+    query += " ORDER BY incidents.incident_id DESC"
 
+    reports = conn.execute(query, parameters).fetchall()
     conn.close()
 
     return render_template(
@@ -255,7 +276,40 @@ def incidents():
         error=error,
         success=success,
         role=session["role"],
-        search=search
+        search=search,
+        type_filter=type_filter,
+        severity_filter=severity_filter,
+        status_filter=status_filter,
+        date_filter=date_filter
+    )
+
+
+@app.route("/incidents/<int:incident_id>")
+def incident_details(incident_id):
+    if not login_required():
+        return redirect(url_for("login"))
+
+    conn = get_db()
+
+    incident = conn.execute("""
+        SELECT incidents.*, users.username
+        FROM incidents
+        JOIN users ON incidents.user_id = users.id
+        WHERE incidents.incident_id = ?
+    """, (incident_id,)).fetchone()
+
+    conn.close()
+
+    if incident is None:
+        return "Incident not found.", 404
+
+    if not analyst_required() and incident["user_id"] != session["user_id"]:
+        return "Access denied. You can only view your own incidents.", 403
+
+    return render_template(
+        "incident_details.html",
+        incident=incident,
+        role=session["role"]
     )
 
 
@@ -268,12 +322,12 @@ def update_status(incident_id):
         return "Access denied. Analyst or Administrator required.", 403
 
     new_status = request.form.get("status", "").strip()
-    valid_statuses = ["Open", "Investigating", "Resolved"]
 
-    if new_status not in valid_statuses:
+    if new_status not in ["Open", "Investigating", "Resolved"]:
         return "Invalid incident status.", 400
 
     conn = get_db()
+
     incident = conn.execute("""
         SELECT incident_id FROM incidents
         WHERE incident_id = ?
@@ -295,7 +349,7 @@ def update_status(incident_id):
     return redirect(url_for("incidents"))
 
 
-@app.route("/logout")
+@app.route("/logout", methods=["POST"])
 def logout():
     session.clear()
     return redirect(url_for("login"))
@@ -303,4 +357,4 @@ def logout():
 
 if __name__ == "__main__":
     init_db()
-    app.run(debug=True)
+    app.run(debug=False)

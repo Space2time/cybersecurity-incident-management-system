@@ -1,14 +1,19 @@
 
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Incident Management</title>
 </head>
 <body>
 
     <h1>Cybersecurity Incident Management System</h1>
 
-    <h2>Report a Cybersecurity Incident</h2>
+    <p>Logged in as: {{ session.get('username') }}</p>
+    <p>Role: {{ role }}</p>
+
+    <a href="{{ url_for('dashboard') }}">Back to Dashboard</a>
 
     {% if error %}
         <p style="color: red;">{{ error }}</p>
@@ -18,7 +23,14 @@
         <p style="color: green;">{{ success }}</p>
     {% endif %}
 
-    <form method="POST" action="/incidents">
+    <hr>
+
+    <h2>Report a New Incident</h2>
+
+    <form method="POST" action="{{ url_for('incidents') }}" id="incidentForm">
+
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
         <label>Incident Type:</label>
         <select name="incident_type" required>
             <option value="">Select Type</option>
@@ -32,7 +44,7 @@
 
         <br><br>
 
-        <label>Description:</label><br>
+        <label>Description:</label>
         <textarea name="description" required></textarea>
 
         <br><br>
@@ -59,6 +71,7 @@
         <br><br>
 
         <button type="submit">Submit Incident</button>
+
     </form>
 
     <hr>
@@ -66,68 +79,168 @@
     <h2>Incident Reports</h2>
 
     {% if role in ["Cybersecurity Analyst", "Administrator"] %}
-        <form method="GET" action="/incidents">
-            <input
-                type="text"
-                name="search"
-                placeholder="Search ID, type, or system"
-                value="{{ search }}"
-            >
 
+        <h3>Search and Filter Incidents</h3>
+
+        <form method="GET" action="{{ url_for('incidents') }}">
+
+            <label>Search:</label>
+            <input type="text" name="search" value="{{ search }}">
+
+            <br><br>
+
+            <label>Incident Type:</label>
+            <select name="incident_type">
+                <option value="">All Types</option>
+                <option value="Phishing" {% if type_filter == "Phishing" %}selected{% endif %}>Phishing</option>
+                <option value="Malware" {% if type_filter == "Malware" %}selected{% endif %}>Malware</option>
+                <option value="Unauthorized Access" {% if type_filter == "Unauthorized Access" %}selected{% endif %}>Unauthorized Access</option>
+                <option value="Suspicious Login" {% if type_filter == "Suspicious Login" %}selected{% endif %}>Suspicious Login</option>
+                <option value="Data Breach" {% if type_filter == "Data Breach" %}selected{% endif %}>Data Breach</option>
+                <option value="Other" {% if type_filter == "Other" %}selected{% endif %}>Other</option>
+            </select>
+
+            <br><br>
+
+            <label>Severity:</label>
             <select name="severity">
                 <option value="">All Severities</option>
-                <option value="Low">Low</option>
-                <option value="Medium">Medium</option>
-                <option value="High">High</option>
-                <option value="Critical">Critical</option>
+                <option value="Low" {% if severity_filter == "Low" %}selected{% endif %}>Low</option>
+                <option value="Medium" {% if severity_filter == "Medium" %}selected{% endif %}>Medium</option>
+                <option value="High" {% if severity_filter == "High" %}selected{% endif %}>High</option>
+                <option value="Critical" {% if severity_filter == "Critical" %}selected{% endif %}>Critical</option>
             </select>
 
+            <br><br>
+
+            <label>Status:</label>
             <select name="status">
                 <option value="">All Statuses</option>
-                <option value="Open">Open</option>
-                <option value="Investigating">Investigating</option>
-                <option value="Resolved">Resolved</option>
+                <option value="Open" {% if status_filter == "Open" %}selected{% endif %}>Open</option>
+                <option value="Investigating" {% if status_filter == "Investigating" %}selected{% endif %}>Investigating</option>
+                <option value="Resolved" {% if status_filter == "Resolved" %}selected{% endif %}>Resolved</option>
             </select>
 
-            <button type="submit">Search / Filter</button>
+            <br><br>
+
+            <label>Incident Date:</label>
+            <input type="date" name="incident_date" value="{{ date_filter }}">
+
+            <br><br>
+
+            <button type="submit">Search and Filter</button>
+
+            <a href="{{ url_for('incidents') }}">Clear Filters</a>
+
         </form>
-    {% else %}
-        <h3>My Submitted Incidents</h3>
+
     {% endif %}
+
+    <hr>
+
+    <h2>Incident Report List</h2>
 
     {% if reports %}
-        {% for report in reports %}
-            <hr>
 
-            <p><strong>Incident ID:</strong> {{ report.incident_id }}</p>
-            <p><strong>Submitted By:</strong> {{ report.username if report.username else "You" }}</p>
-            <p><strong>Type:</strong> {{ report.incident_type }}</p>
-            <p><strong>Description:</strong> {{ report.description }}</p>
-            <p><strong>Date:</strong> {{ report.incident_date }}</p>
-            <p><strong>Severity:</strong> {{ report.severity }}</p>
-            <p><strong>Affected System:</strong> {{ report.affected_system }}</p>
-            <p><strong>Status:</strong> {{ report.status }}</p>
+        <table border="1" cellpadding="8">
 
-            {% if role in ["Cybersecurity Analyst", "Administrator"] %}
-                <form method="POST" action="/incidents/{{ report.incident_id }}/status">
-                    <label>Update Status:</label>
-                    <select name="status">
-                        <option value="Open">Open</option>
-                        <option value="Investigating">Investigating</option>
-                        <option value="Resolved">Resolved</option>
-                    </select>
-                    <button type="submit">Update Status</button>
-                </form>
-            {% endif %}
-        {% endfor %}
+            <tr>
+                <th>ID</th>
+                <th>Incident Type</th>
+                <th>Description</th>
+                <th>Date</th>
+                <th>Severity</th>
+                <th>Affected System</th>
+                <th>Status</th>
+                <th>Details</th>
+
+                {% if role in ["Cybersecurity Analyst", "Administrator"] %}
+                    <th>Submitted By</th>
+                    <th>Update Status</th>
+                {% endif %}
+            </tr>
+
+            {% for report in reports %}
+
+                <tr>
+
+                    <td>{{ report['incident_id'] }}</td>
+
+                    <td>{{ report['incident_type'] }}</td>
+
+                    <td>{{ report['description'] }}</td>
+
+                    <td>{{ report['incident_date'] }}</td>
+
+                    <td>{{ report['severity'] }}</td>
+
+                    <td>{{ report['affected_system'] }}</td>
+
+                    <td>{{ report['status'] }}</td>
+
+                    <td>
+                        <a href="{{ url_for('incident_details', incident_id=report['incident_id']) }}">
+                            View Details
+                        </a>
+                    </td>
+
+                    {% if role in ["Cybersecurity Analyst", "Administrator"] %}
+
+                        <td>{{ report['username'] }}</td>
+
+                        <td>
+
+                            <form method="POST"
+                                  action="{{ url_for('update_status', incident_id=report['incident_id']) }}">
+
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                                <select name="status" required>
+                                    <option value="Open" {% if report['status'] == "Open" %}selected{% endif %}>Open</option>
+                                    <option value="Investigating" {% if report['status'] == "Investigating" %}selected{% endif %}>Investigating</option>
+                                    <option value="Resolved" {% if report['status'] == "Resolved" %}selected{% endif %}>Resolved</option>
+                                </select>
+
+                                <button type="submit">Update</button>
+
+                            </form>
+
+                        </td>
+
+                    {% endif %}
+
+                </tr>
+
+            {% endfor %}
+
+        </table>
+
     {% else %}
-        <p>No incidents found.</p>
+
+        <p>No incident reports found.</p>
+
     {% endif %}
 
-    <br>
-    <a href="/dashboard">Back to Dashboard</a>
     <br><br>
-    <a href="/logout">Logout</a>
+
+    <form method="POST" action="{{ url_for('logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit">Logout</button>
+    </form>
+
+    <script>
+        document.getElementById("incidentForm").addEventListener("submit", function(event) {
+
+            const description = document.querySelector('[name="description"]').value.trim();
+            const affectedSystem = document.querySelector('[name="affected_system"]').value.trim();
+
+            if (!description || !affectedSystem) {
+                event.preventDefault();
+                alert("Please complete all required fields.");
+            }
+
+        });
+    </script>
 
 </body>
 </html>

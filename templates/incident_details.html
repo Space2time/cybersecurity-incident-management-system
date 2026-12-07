@@ -1,0 +1,48 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Incident Details</title>
+</head>
+<body>
+    <h1>Incident Details</h1>
+
+    <p>Logged in as: {{ session.get('username') }}</p>
+    <p>Role: {{ role }}</p>
+
+    <hr>
+
+    <h2>Incident #{{ incident['incident_id'] }}</h2>
+
+    <p><strong>Incident Type:</strong> {{ incident['incident_type'] }}</p>
+
+    <p><strong>Description:</strong> {{ incident['description'] }}</p>
+
+    <p><strong>Incident Date:</strong> {{ incident['incident_date'] }}</p>
+
+    <p><strong>Severity:</strong> {{ incident['severity'] }}</p>
+
+    <p><strong>Affected System:</strong> {{ incident['affected_system'] }}</p>
+
+    <p><strong>Status:</strong> {{ incident['status'] }}</p>
+
+    <p><strong>Submitted By:</strong> {{ incident['username'] }}</p>
+
+    <hr>
+
+    <p>
+        <a href="{{ url_for('incidents') }}">Back to Incident Reports</a>
+    </p>
+
+    <p>
+        <a href="{{ url_for('dashboard') }}">Back to Dashboard</a>
+    </p>
+
+    <form method="POST" action="{{ url_for('logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit">Logout</button>
+    </form>
+</body>
+</html>
