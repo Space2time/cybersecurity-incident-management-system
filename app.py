@@ -72,7 +72,6 @@ def analyst_required():
 def home():
     if login_required():
         return redirect(url_for("dashboard"))
-
     return redirect(url_for("login"))
 
 
@@ -88,16 +87,12 @@ def register():
 
         if not username or not email or not password:
             error = "All fields are required."
-
         elif "@" not in email or "." not in email.split("@")[-1]:
             error = "Enter a valid email address."
-
         elif len(password) < 8:
             error = "Password must be at least 8 characters."
-
         else:
             conn = get_db()
-
             try:
                 conn.execute("""
                     INSERT INTO users (username, email, password, role)
@@ -107,13 +102,10 @@ def register():
                     email,
                     generate_password_hash(password)
                 ))
-
                 conn.commit()
                 success = "Account created successfully! You can now log in."
-
             except sqlite3.IntegrityError:
                 error = "Username or email already exists."
-
             finally:
                 conn.close()
 
@@ -133,11 +125,10 @@ def login():
         password = request.form.get("password", "")
 
         conn = get_db()
-
-        user = conn.execute("""
-            SELECT * FROM users WHERE username = ?
-        """, (username,)).fetchone()
-
+        user = conn.execute(
+            "SELECT * FROM users WHERE username = ?",
+            (username,)
+        ).fetchone()
         conn.close()
 
         if user and check_password_hash(user["password"], password):
@@ -145,7 +136,6 @@ def login():
             session["user_id"] = user["id"]
             session["username"] = user["username"]
             session["role"] = user["role"]
-
             return redirect(url_for("dashboard"))
 
         error = "Invalid username or password."
@@ -172,7 +162,6 @@ def incidents():
 
     error = None
     success = None
-
     conn = get_db()
 
     if request.method == "POST":
@@ -183,45 +172,25 @@ def incidents():
         affected_system = request.form.get("affected_system", "").strip()
 
         valid_types = [
-            "Phishing",
-            "Malware",
-            "Unauthorized Access",
-            "Suspicious Login",
-            "Data Breach",
-            "Other"
+            "Phishing", "Malware", "Unauthorized Access",
+            "Suspicious Login", "Data Breach", "Other"
         ]
-
-        valid_severities = [
-            "Low",
-            "Medium",
-            "High",
-            "Critical"
-        ]
+        valid_severities = ["Low", "Medium", "High", "Critical"]
 
         if not all([
-            incident_type,
-            description,
-            incident_date,
-            severity,
-            affected_system
+            incident_type, description, incident_date,
+            severity, affected_system
         ]):
             error = "All fields are required."
-
         elif incident_type not in valid_types:
             error = "Select a valid incident type."
-
         elif severity not in valid_severities:
             error = "Select a valid severity."
-
         else:
             conn.execute("""
                 INSERT INTO incidents (
-                    user_id,
-                    incident_type,
-                    description,
-                    incident_date,
-                    severity,
-                    affected_system
+                    user_id, incident_type, description,
+                    incident_date, severity, affected_system
                 )
                 VALUES (?, ?, ?, ?, ?, ?)
             """, (
@@ -232,7 +201,6 @@ def incidents():
                 severity,
                 affected_system
             ))
-
             conn.commit()
             success = "Incident submitted successfully!"
 
@@ -241,14 +209,12 @@ def incidents():
     status_filter = request.args.get("status", "").strip()
 
     if analyst_required():
-
         query = """
             SELECT incidents.*, users.username
             FROM incidents
             JOIN users ON incidents.user_id = users.id
             WHERE 1=1
         """
-
         parameters = []
 
         if search:
@@ -260,11 +226,7 @@ def incidents():
                 )
             """
             search_value = "%" + search + "%"
-            parameters.extend([
-                search_value,
-                search_value,
-                search_value
-            ])
+            parameters.extend([search_value, search_value, search_value])
 
         if severity_filter in ["Low", "Medium", "High", "Critical"]:
             query += " AND incidents.severity = ?"
@@ -275,11 +237,9 @@ def incidents():
             parameters.append(status_filter)
 
         query += " ORDER BY incidents.incident_id DESC"
-
         reports = conn.execute(query, parameters).fetchall()
 
     else:
-
         reports = conn.execute("""
             SELECT *
             FROM incidents
@@ -308,18 +268,12 @@ def update_status(incident_id):
         return "Access denied. Analyst or Administrator required.", 403
 
     new_status = request.form.get("status", "").strip()
-
-    valid_statuses = [
-        "Open",
-        "Investigating",
-        "Resolved"
-    ]
+    valid_statuses = ["Open", "Investigating", "Resolved"]
 
     if new_status not in valid_statuses:
         return "Invalid incident status.", 400
 
     conn = get_db()
-
     incident = conn.execute("""
         SELECT incident_id FROM incidents
         WHERE incident_id = ?
