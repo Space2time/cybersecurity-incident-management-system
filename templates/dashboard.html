@@ -1,27 +1,7 @@
-
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard</title>
-</head>
-<body>
-    <h1>Cybersecurity Incident Management System</h1>
-
-    <h2>Welcome, {{ username }}!</h2>
-
-    <p>Your role: {{ role }}</p>
-
-    <h3>Dashboard</h3>
-
-    <p>
-        <a href="{{ url_for('incidents') }}">View and Report Incidents</a>
-    </p>
-
-    <form method="POST" action="{{ url_for('logout') }}">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button type="submit">Logout</button>
-    </form>
-</body>
-</html>
+{% extends 'base.html' %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-heading"><div><div class="eyebrow">Overview</div><h1>Welcome, {{ username }}.</h1><p class="muted">You are signed in as <span class="pill">{{ role }}</span>. Here's your incident management workspace.</p></div><a class="button" href="{{ url_for('incidents') }}">{% if role == 'Employee' %}Report an incident{% else %}Open incident center{% endif %} →</a></div>
+<div class="stats-grid"><div class="stat-card"><div class="eyebrow">{% if role == 'Employee' %}Your reports{% else %}Total reports{% endif %}</div><strong>{{ total_reports }}</strong><p class="muted">Incident reports available to your account</p></div><div class="stat-card"><div class="eyebrow">Open incidents</div><strong>{{ open_reports }}</strong><p class="muted">Reports that still need attention</p></div></div>
+<section class="panel"><div class="eyebrow">Your workspace</div><h2>What would you like to do?</h2><div class="feature-grid"><article class="feature"><div class="feature-icon">＋</div><h3>Submit a report</h3><p>Record a cybersecurity incident and provide the details needed for review.</p><a href="{{ url_for('incidents') }}">Go to incident reports →</a></article><article class="feature"><div class="feature-icon">▤</div><h3>Review incidents</h3><p>{% if role == 'Employee' %}Check the status and details of reports you submitted.{% else %}View reports across the system and use search and filters to find incidents.{% endif %}</p><a href="{{ url_for('incidents') }}">View incident center →</a></article><article class="feature"><div class="feature-icon">◎</div><h3>Role-based access</h3><p>Your account only displays the tools and information permitted for your role.</p><span class="pill">{{ role }}</span></article></div></section>
+{% endblock %}

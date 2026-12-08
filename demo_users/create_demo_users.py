@@ -18,8 +18,8 @@ def create_demo_users():
     for username, email, role in accounts:
         password = getpass(f"Enter password for {username}: ")
 
-        if len(password) < 8:
-            print("Password must be at least 8 characters. Skipping.")
+        if len(password) < 6:
+            print("Password must be at least 6 characters. Skipping.")
             continue
 
         conn.execute("""

@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block title %}Home{% endblock %}
+{% block content %}
+<section class="hero">
+  <div><div class="eyebrow">Stay aware · Stay protected</div><h1>Cybersecurity starts with <span>taking action.</span></h1><p class="lead">CyberGuard gives your organization one place to report cybersecurity incidents, review what happened, and track the response from start to finish.</p><div class="actions"><a class="button" href="{{ url_for('register') }}">Create an account →</a><a class="button secondary" href="{{ url_for('login') }}">Log in</a></div></div>
+  <div class="hero-visual"><div class="shield">✓</div><div class="visual-note">REPORT · REVIEW · RESPOND</div></div>
+</section>
+<div class="eyebrow">What the system does</div><h2 style="font-size:28px;margin:10px 0 20px">A clearer way to manage incidents.</h2>
+<section class="feature-grid">
+ <article class="feature"><div class="feature-icon">◈</div><h3>1. Report incidents</h3><p>Employees submit a report with the incident type, date, severity, description, and affected system.</p></article>
+ <article class="feature"><div class="feature-icon">⌕</div><h3>2. Review reports</h3><p>Cybersecurity analysts and administrators can view all reports, search, and filter incidents.</p></article>
+ <article class="feature"><div class="feature-icon">✓</div><h3>3. Track the response</h3><p>Authorized staff can update an incident as it moves from Open to Investigating to Resolved.</p></article>
+</section>
+<section class="panel" style="margin-top:20px"><div class="eyebrow">Built for the team</div><h2>Different roles. The right level of access.</h2><p class="muted">Employees manage their own reports. Analysts and administrators review the full incident list and manage statuses. Instructors can review all project reports using an instructor account.</p></section>
+{% endblock %}

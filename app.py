@@ -10,6 +10,7 @@ from werkzeug.security import generate_password_hash, check_password_hash
 app = Flask(__name__)
 
 app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY")
+app.config["INSTRUCTOR_ACCESS_CODE"] = os.environ.get("INSTRUCTOR_ACCESS_CODE", "")
 
 if not app.config["SECRET_KEY"]:
     raise RuntimeError("SECRET_KEY environment variable is required.")
@@ -68,17 +69,23 @@ def login_required():
 
 
 def analyst_required():
+    # Instructors can review every report, but cannot change report status.
     return session.get("role") in [
         "Cybersecurity Analyst",
-        "Administrator"
+        "Administrator",
+        "Instructor"
     ]
+
+
+def can_update_status():
+    return session.get("role") in ["Cybersecurity Analyst", "Administrator"]
 
 
 @app.route("/")
 def home():
     if login_required():
         return redirect(url_for("dashboard"))
-    return redirect(url_for("login"))
+    return render_template("landing.html")
 
 
 @app.route("/register", methods=["GET", "POST"])
@@ -90,8 +97,20 @@ def register():
         username = request.form.get("username", "").strip()
         email = request.form.get("email", "").strip()
         password = request.form.get("password", "")
+        requested_role = request.form.get("account_type", "Employee")
+        instructor_code = request.form.get("instructor_code", "")
+        role = "Employee"
 
-        if not username or not email or not password:
+        if requested_role == "Instructor":
+            configured_code = app.config.get("INSTRUCTOR_ACCESS_CODE", "")
+            if not configured_code or instructor_code != configured_code:
+                error = "The instructor access code is incorrect."
+            else:
+                role = "Instructor"
+
+        if error:
+            pass
+        elif not username or not email or not password:
             error = "All fields are required."
         elif "@" not in email or "." not in email.split("@")[-1]:
             error = "Enter a valid email address."
@@ -103,11 +122,12 @@ def register():
             try:
                 conn.execute("""
                     INSERT INTO users (username, email, password, role)
-                    VALUES (?, ?, ?, 'Employee')
+                    VALUES (?, ?, ?, ?)
                 """, (
                     username,
                     email,
-                    generate_password_hash(password)
+                    generate_password_hash(password),
+                    role
                 ))
                 conn.commit()
                 success = "Account created successfully! You can now log in."
@@ -155,10 +175,21 @@ def dashboard():
     if not login_required():
         return redirect(url_for("login"))
 
+    conn = get_db()
+    if analyst_required():
+        total_reports = conn.execute("SELECT COUNT(*) FROM incidents").fetchone()[0]
+        open_reports = conn.execute("SELECT COUNT(*) FROM incidents WHERE status = 'Open'").fetchone()[0]
+    else:
+        total_reports = conn.execute("SELECT COUNT(*) FROM incidents WHERE user_id = ?", (session["user_id"],)).fetchone()[0]
+        open_reports = conn.execute("SELECT COUNT(*) FROM incidents WHERE user_id = ? AND status = 'Open'", (session["user_id"],)).fetchone()[0]
+    conn.close()
+
     return render_template(
         "dashboard.html",
         username=session["username"],
-        role=session["role"]
+        role=session["role"],
+        total_reports=total_reports,
+        open_reports=open_reports
     )
 
 
@@ -318,7 +349,7 @@ def update_status(incident_id):
     if not login_required():
         return redirect(url_for("login"))
 
-    if not analyst_required():
+    if not can_update_status():
         return "Access denied. Analyst or Administrator required.", 403
 
     new_status = request.form.get("status", "").strip()

@@ -1,45 +1,9 @@
-
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Register</title>
-</head>
-<body>
-    <h1>Create Account</h1>
-
-    {% if error %}
-        <p style="color: red;">{{ error }}</p>
-    {% endif %}
-
-    {% if success %}
-        <p style="color: green;">{{ success }}</p>
-    {% endif %}
-
-    <form method="POST" action="{{ url_for('register') }}">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
-        <label>Username:</label>
-        <input type="text" name="username" required>
-
-        <br><br>
-
-        <label>Email:</label>
-        <input type="email" name="email" required>
-
-        <br><br>
-
-        <label>Password:</label>
-        <input type="password" name="password" minlength="8" required>
-
-        <br><br>
-
-        <button type="submit">Register</button>
-    </form>
-
-    <p>Already have an account?
-        <a href="{{ url_for('login') }}">Login</a>
-    </p>
-</body>
-</html>
+{% extends 'base.html' %}
+{% block title %}Create account{% endblock %}
+{% block content %}
+<div class="form-card"><div class="eyebrow">Get started</div><h1 style="margin:9px 0">Create your account</h1><p class="muted">Create an employee account, or use the instructor access code to review all incident reports.</p>
+{% if error %}<div class="alert error">{{ error }}</div>{% endif %}{% if success %}<div class="alert success">{{ success }} <a href="{{ url_for('login') }}">Log in here</a>.</div>{% endif %}
+<form method="POST" action="{{ url_for('register') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label for="username">Username</label><input id="username" name="username" autocomplete="username" required><label for="email">Email</label><input id="email" type="email" name="email" autocomplete="email" required><label for="password">Password</label><input id="password" type="password" name="password" minlength="8" autocomplete="new-password" required><label for="account_type">Account type</label><select id="account_type" name="account_type"><option value="Employee">Employee</option><option value="Instructor">Instructor (requires access code)</option></select><div id="instructor-code-wrap" hidden><label for="instructor_code">Instructor access code</label><input id="instructor_code" name="instructor_code" autocomplete="off"></div><button class="button" type="submit">Create account</button></form>
+<p class="muted" style="text-align:center;margin:22px 0 0">Already registered? <a href="{{ url_for('login') }}">Log in</a></p></div>
+<script>const typeSelect=document.getElementById('account_type');const codeWrap=document.getElementById('instructor-code-wrap');const codeInput=document.getElementById('instructor_code');function toggleCode(){const show=typeSelect.value==='Instructor';codeWrap.hidden=!show;codeInput.required=show;}typeSelect.addEventListener('change',toggleCode);toggleCode();</script>
+{% endblock %}

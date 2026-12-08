@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Incident Management{% endblock %} | CIMS</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="site-shell">
+    <header class="topbar">
+        <a class="brand" href="{{ url_for('home') }}"><span class="brand-mark">✦</span><span>CYBER<span class="brand-accent">GUARD</span><small>INCIDENT MANAGEMENT SYSTEM</small></span></a>
+        <nav>
+            {% if session.get('user_id') %}
+                <a href="{{ url_for('dashboard') }}">Dashboard</a>
+                <a href="{{ url_for('incidents') }}">Incidents</a>
+                <span class="nav-user">{{ session.get('username') }} · {{ session.get('role') }}</span>
+                <form class="nav-logout" method="POST" action="{{ url_for('logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="link-button" type="submit">Log out</button></form>
+            {% else %}
+                <a href="{{ url_for('login') }}">Log in</a>
+                <a class="nav-button" href="{{ url_for('register') }}">Create account</a>
+            {% endif %}
+        </nav>
+    </header>
+    <main class="main-content">{% block content %}{% endblock %}</main>
+    <footer class="footer">CYBERGUARD · Cybersecurity Incident Management System <span>Software Engineering Project</span></footer>
+</div>
+</body>
+</html>

@@ -1,48 +1,7 @@
-
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Incident Details</title>
-</head>
-<body>
-    <h1>Incident Details</h1>
-
-    <p>Logged in as: {{ session.get('username') }}</p>
-    <p>Role: {{ role }}</p>
-
-    <hr>
-
-    <h2>Incident #{{ incident['incident_id'] }}</h2>
-
-    <p><strong>Incident Type:</strong> {{ incident['incident_type'] }}</p>
-
-    <p><strong>Description:</strong> {{ incident['description'] }}</p>
-
-    <p><strong>Incident Date:</strong> {{ incident['incident_date'] }}</p>
-
-    <p><strong>Severity:</strong> {{ incident['severity'] }}</p>
-
-    <p><strong>Affected System:</strong> {{ incident['affected_system'] }}</p>
-
-    <p><strong>Status:</strong> {{ incident['status'] }}</p>
-
-    <p><strong>Submitted By:</strong> {{ incident['username'] }}</p>
-
-    <hr>
-
-    <p>
-        <a href="{{ url_for('incidents') }}">Back to Incident Reports</a>
-    </p>
-
-    <p>
-        <a href="{{ url_for('dashboard') }}">Back to Dashboard</a>
-    </p>
-
-    <form method="POST" action="{{ url_for('logout') }}">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button type="submit">Logout</button>
-    </form>
-</body>
-</html>
+{% extends 'base.html' %}
+{% block title %}Incident #{{ incident['incident_id'] }}{% endblock %}
+{% block content %}
+<div class="page-heading"><div><div class="eyebrow">Incident record</div><h1>Incident #{{ incident['incident_id'] }}</h1><p class="muted">Detailed information about the reported cybersecurity event.</p></div><a class="button secondary" href="{{ url_for('incidents') }}">← Back to reports</a></div>
+<section class="panel"><div class="page-heading"><h2>{{ incident['incident_type'] }}</h2><span class="pill">{{ incident['status'] }}</span></div><div class="detail-grid"><div class="detail-item"><span>Incident date</span><p>{{ incident['incident_date'] }}</p></div><div class="detail-item"><span>Severity</span><p>{{ incident['severity'] }}</p></div><div class="detail-item"><span>Affected system</span><p>{{ incident['affected_system'] }}</p></div><div class="detail-item"><span>Submitted by</span><p>{{ incident['username'] }}</p></div><div class="detail-item" style="grid-column:1/-1"><span>Description</span><p>{{ incident['description'] }}</p></div></div></section>
+{% if role in ['Cybersecurity Analyst','Administrator'] %}<section class="panel"><h2>Update incident status</h2><form method="POST" action="{{ url_for('update_status', incident_id=incident['incident_id']) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label for="status">Status</label><select id="status" name="status"><option {% if incident['status']=='Open' %}selected{% endif %}>Open</option><option {% if incident['status']=='Investigating' %}selected{% endif %}>Investigating</option><option {% if incident['status']=='Resolved' %}selected{% endif %}>Resolved</option></select><button class="button" type="submit">Save status</button></form></section>{% endif %}
+{% endblock %}

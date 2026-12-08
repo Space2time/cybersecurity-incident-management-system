@@ -1,0 +1,41 @@
+CYBERGUARD PROJECT - QUICK START AND DEMO GUIDE
+
+1. Unzip the project and open the project folder in VS Code.
+2. Open Terminal > New Terminal.
+3. Run these commands:
+
+   python3 -m venv .venv
+   source .venv/bin/activate
+   pip install -r requirements.txt
+   export SECRET_KEY="$(python3 -c 'import secrets; print(secrets.token_hex(32))')"
+   export INSTRUCTOR_ACCESS_CODE='CIMS-CLASS-2026'
+   python3 app.py
+
+4. Open http://127.0.0.1:5000 in Chrome.
+5. For demo accounts, stop the server with Control+C and run:
+
+   python3 demo_users/create_demo_users.py
+
+   Enter testing123 at each of the three password prompts. Restart using python3 app.py.
+
+DEMO ACCOUNTS
+Employee: demo_employee / testing123
+Analyst:  demo_analyst / testing123
+Admin:    demo_admin / testing123
+
+INSTRUCTOR ACCOUNT
+The professor chooses Create Account, selects Instructor, enters their own school email,
+username, and password, and enters this instructor access code: CIMS-CLASS-2026.
+Instructor accounts can see every report and its details, but cannot change report status.
+The app must be started in a terminal where INSTRUCTOR_ACCESS_CODE is set to the same value.
+
+DEMO ORDER
+1. Explain the landing page and project purpose.
+2. Log in as Employee and submit a sample incident.
+3. Show the employee's own report.
+4. Log in as Analyst or Admin and show all reports, search/filter, details, and status update.
+5. Log in as Instructor and show all reports in read-only mode.
+
+IMPORTANT
+Keep the terminal open while demonstrating. Press Control+C to stop the Flask server.
+The database is stored in incidents.db in the project folder. A fresh ZIP creates it on first run.
